@@ -15,6 +15,7 @@ import org.telegram.messenger.FileLog;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.UserConfig;
 import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.tgnet.TLRPC;
 
 import org.telegram.messenger.AndroidUtilities;
 
@@ -33,13 +34,13 @@ public class OwpengramServers {
     private static final String KEY_CUSTOM_SERVERS = "custom_servers";
     private static final String KEY_ACCOUNT_SERVER = "account_server_";
     // Built-in servers are rebuilt from compile-time constants by
-    // owpengramServer()/telegramServer(), so unlike custom ones they have no
+    // jetraServer()/vibeServer(), so unlike custom ones they have no
     // KEY_CUSTOM_SERVERS entry to write a refreshed name/description/logo
     // back into. This holds those cosmetic overrides, keyed by server id.
     private static final String KEY_BUILTIN_IDENTITY = "builtin_identity";
 
-    public static final String ID_OWPENGRAM = "owpengram";
-    public static final String ID_TELEGRAM  = "telegram";
+    public static final String ID_JETRA = "jetra";
+    public static final String ID_VIBE  = "vibe";
 
     /** Public repository of the OwpenGram server, opened from the settings entry. */
     public static final String SERVER_REPO_URL = "https://github.com/owpengram/owpengram-server";
@@ -61,10 +62,9 @@ public class OwpengramServers {
         customServersChangedListeners.remove(listener);
     }
 
-    private static final String DEFAULT_HOST = "152.89.254.50";
-    private static final int    DEFAULT_PORT = 2398;
-
-    // OwpenGram's own production server RSA key.
+    // Fallback key for custom servers that arrive without one (the
+    // /owpengram/server-info fetch supplies one normally): those are
+    // OwpenGram-backend self-hosted servers, which all share this key.
     static final String OWPENGRAM_RSA_KEY =
         "-----BEGIN RSA PUBLIC KEY-----\n" +
         "MIIBCgKCAQEAxUi0fsjiop7kTI+c+ATHwIs+XPcircj9WL/tNASH45/phiIvxhPU\n" +
@@ -89,21 +89,49 @@ public class OwpengramServers {
         "-----END RSA PUBLIC KEY-----";
     static final long TELEGRAM_RSA_FINGERPRINT = 0xd09d1d85de64fd85L;
 
+    // Jetra server key (fingerprint 0x6c634eae0bbee608, as advertised in resPQ).
+    static final String JETRA_RSA_KEY =
+        "-----BEGIN RSA PUBLIC KEY-----\n" +
+        "MIIBCgKCAQEAodeesf/MDt0oLFIhXmBJEgDMTV+Qfm1c63WZWCgtOJ6clEOwqORQ\n" +
+        "WmCL/i8UoVfD4ktVMBfLjTENDEj9imM0DNVW+DvEzUhADNWC3Ygdx8UrFNa39Gnw\n" +
+        "6IlERzT2Vzatas6X1X71UaVyQUJydg4r/8ygGOXJlRSIz7vNDofcM6kkKy9x7KBJ\n" +
+        "pAUN+C8+YwonJYh/ixSYFG/J0PJT0HRraQZV5qxlSFzo0lfiL3qV118k2O+npnne\n" +
+        "t5TcZr2IgVWuXzM0pAhhtK+sgHhDzCU99FlbfvcJyDlWY7OPN9sYd4964cpLfzDL\n" +
+        "5xS86N5Xq1RhAnP9aFwR2td+OtJgMb2jLwIDAQAB\n" +
+        "-----END RSA PUBLIC KEY-----";
+    static final long JETRA_RSA_FINGERPRINT = 0;
+
+    // Vibe Messenger server key (fingerprint 0x9dbe5a4c45febeff).
+    static final String VIBE_RSA_KEY =
+        "-----BEGIN RSA PUBLIC KEY-----\n" +
+        "MIIBCgKCAQEAxF//0M0+/5PzgdNagTX+J+dJgr75ZCTuiG8i4x7YwmJF+jiOGCjm\n" +
+        "7X7BLCaMc1+hOZYDL3+Gvle/AKykW1qouaCJMVx/H+2l8LFXLelZ2PLawTb8A7Bl\n" +
+        "TqWzL3db5BugMNWziL9TuhR8In1bwKY07QVpR9in5zjAsAGLBk+mGt0DnVyMf1Xo\n" +
+        "p2lLCFNmm0F4ykcAeaLCCIPbGWddliLY8xEEhI4GO2l1U3kZMwIOdOnAGJFtgUAo\n" +
+        "Te+FHR6F1s9adCVZB1teL/hf9R+WmekJwygVz0MYEH7y6U49T45+/W7OF6X6g0W0\n" +
+        "j1uSSrsY4qN7twxbTad9zdGZ7ys+9v+PuQIDAQAB\n" +
+        "-----END RSA PUBLIC KEY-----";
+    static final long VIBE_RSA_FINGERPRINT = 0;
+
     // --- Built-in servers ---
 
-    public static OwpengramServer owpengramServer() {
+    public static OwpengramServer jetraServer() {
         OwpengramServer s = new OwpengramServer();
-        s.id                 = ID_OWPENGRAM;
-        s.name               = "OwpenGram";
-        s.description        = "This is a test OwpenGram server.";
-        s.host               = DEFAULT_HOST;
-        s.port               = DEFAULT_PORT;
+        s.id                 = ID_JETRA;
+        s.name               = "Jetra";
+        s.description        = "The Jetra messenger network.";
+        s.host               = "web.jetra.ir";
+        s.port               = 443;
         s.isOfficial         = true;
         s.isTelegram         = false;
         s.multiDc            = false;
-        s.mainDcId           = 1;
-        s.rsaPublicKey       = OWPENGRAM_RSA_KEY;
-        s.rsaKeyFingerprint  = OWPENGRAM_RSA_FINGERPRINT;
+        s.mainDcId           = 2;
+        s.apiId              = 3893396;
+        s.apiHash            = "acc55ace25b659164ce6a365260b71d7";
+        // Jetra only admits layers 225-228; its API speaks 228.
+        s.protoLayer         = 228;
+        s.rsaPublicKey       = JETRA_RSA_KEY;
+        s.rsaKeyFingerprint  = JETRA_RSA_FINGERPRINT;
         // Whatever the operator has since set on the server itself wins over
         // the shipped defaults -- see refreshServersInfo(). Only name,
         // description and logo: host/port/key above stay compiled-in.
@@ -111,19 +139,24 @@ public class OwpengramServers {
         return s;
     }
 
-    public static OwpengramServer telegramServer() {
+    public static OwpengramServer vibeServer() {
         OwpengramServer s = new OwpengramServer();
-        s.id                 = ID_TELEGRAM;
-        s.name               = "Telegram";
-        s.description        = "Official Telegram cloud. Sign in with your Telegram account.";
-        s.host               = "149.154.167.51";
+        s.id                 = ID_VIBE;
+        s.name               = "Vibe";
+        s.description        = "The Vibe Messenger network.";
+        s.host               = "web.vibegram.chat";
         s.port               = 443;
         s.isOfficial         = true;
-        s.isTelegram         = true;
-        s.multiDc            = true;
+        s.isTelegram         = false;
+        s.multiDc            = false;
         s.mainDcId           = 2;
-        s.rsaPublicKey       = TELEGRAM_RSA_KEY;
-        s.rsaKeyFingerprint  = TELEGRAM_RSA_FINGERPRINT;
+        s.apiId              = 4;
+        s.apiHash            = "014b35b6184100b085b0d0572f9b5103";
+        // protoLayer 0 -> the app's own layer, with the native step-down
+        // fallback covering older servers.
+        s.rsaPublicKey       = VIBE_RSA_KEY;
+        s.rsaKeyFingerprint  = VIBE_RSA_FINGERPRINT;
+        applyBuiltinIdentity(s);
         return s;
     }
 
@@ -131,8 +164,8 @@ public class OwpengramServers {
 
     public static List<OwpengramServer> listServers() {
         List<OwpengramServer> result = new ArrayList<>();
-        result.add(telegramServer());
-        result.add(owpengramServer());
+        result.add(jetraServer());
+        result.add(vibeServer());
         result.addAll(loadCustomServers());
         return result;
     }
@@ -205,6 +238,7 @@ public class OwpengramServers {
                 for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
                     if (updated.id.equals(getServerIdForAccount(a))) {
                         ConnectionsManager.native_setApiId(a, apiIdForServer(updated));
+                        ConnectionsManager.native_setProtoLayer(a, protoLayerForServer(updated));
                     }
                 }
                 return;
@@ -260,6 +294,10 @@ public class OwpengramServers {
             return server.apiHash;
         }
         return BuildVars.APP_HASH;
+    }
+
+    private static int protoLayerForServer(OwpengramServer server) {
+        return server != null && server.protoLayer > 0 ? server.protoLayer : TLRPC.LAYER;
     }
 
     public static boolean hasServerForAccount(int accountNum) {
@@ -409,6 +447,7 @@ public class OwpengramServers {
         // api_id is part of every initConnection wrapper but not of the auth
         // key, so it is set alongside the server rather than through init().
         ConnectionsManager.native_setApiId(accountNum, apiIdForServer(server));
+        ConnectionsManager.native_setProtoLayer(accountNum, protoLayerForServer(server));
         ConnectionsManager.native_applyServerConfig(
                 accountNum,
                 server.host,
@@ -820,7 +859,7 @@ public class OwpengramServers {
                 }
             } else if (!hasIcon && isFetchedServerLogo(server.id, currentLogo)) {
                 // Emptied here means the key is dropped on write, so
-                // owpengramServer() falls back to its compiled-in logo.
+                // jetraServer()/vibeServer() fall back to their compiled-in logo.
                 // Gated on !hasIcon because an empty path also happens when
                 // the server HAS an icon but this round failed to fetch it.
                 nextLogo = "";

@@ -503,8 +503,7 @@ public class ServerSelectFragment extends BaseFragment {
         if (ctx == null || server == null) return null;
         int res = 0;
         if (TextUtils.isEmpty(server.logoPath)) {
-            if (OwpengramServers.ID_OWPENGRAM.equals(server.id)) res = org.telegram.messenger.R.drawable.server_owpengram;
-            else if (OwpengramServers.ID_TELEGRAM.equals(server.id)) res = org.telegram.messenger.R.drawable.server_telegram;
+            if (OwpengramServers.ID_VIBE.equals(server.id)) res = org.telegram.messenger.R.drawable.vibe_logo;
             if (res == 0) return null;
         }
         // Keyed on logoPath too (not just id) so re-uploading a custom
