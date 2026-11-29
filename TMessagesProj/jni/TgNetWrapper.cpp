@@ -247,6 +247,10 @@ void setApiId(JNIEnv *env, jclass c, jint instanceNum, jint apiId) {
     ConnectionsManager::getInstance(instanceNum).setApiId((int32_t) apiId);
 }
 
+void setProtoLayer(JNIEnv *env, jclass c, jint instanceNum, jint layer) {
+    ConnectionsManager::getInstance(instanceNum).setProtoLayer((int32_t) layer);
+}
+
 void setProxySettings(JNIEnv *env, jclass c, jint instanceNum, jstring address, jint port, jstring username, jstring password, jstring secret) {
     const char *addressStr = env->GetStringUTFChars(address, 0);
     const char *usernameStr = env->GetStringUTFChars(username, 0);
@@ -562,6 +566,7 @@ static JNINativeMethod ConnectionsManagerMethods[] = {
         {"native_applyDatacenterAddress", "(IILjava/lang/String;I)V", (void *) applyDatacenterAddress},
         {"native_applyServerConfig", "(ILjava/lang/String;IZILjava/lang/String;JZ)V", (void *) applyServerConfig},
         {"native_setApiId", "(II)V", (void *) setApiId},
+        {"native_setProtoLayer", "(II)V", (void *) setProtoLayer},
         {"native_setProxySettings", "(ILjava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V", (void *) setProxySettings},
         {"native_getConnectionState", "(I)I", (void *) getConnectionState},
         {"native_setUserId", "(IJ)V", (void *) setUserId},

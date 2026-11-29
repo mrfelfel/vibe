@@ -57,6 +57,7 @@ public class AddServerFragment extends BaseFragment {
     private EditTextBoldCursor descField;
     private EditTextBoldCursor apiIdField;
     private EditTextBoldCursor apiHashField;
+    private EditTextBoldCursor layerField;
     private EditTextBoldCursor rsaField;
     private EditTextBoldCursor mainDcField;
     private View mainDcRow;
@@ -191,6 +192,10 @@ public class AddServerFragment extends BaseFragment {
         addFieldToCard(section3, apiHashField, false);
 
         addDividerToCard(section3, context);
+        layerField = buildField(context, "MTProto layer (1-232, optional)", InputType.TYPE_CLASS_NUMBER, EditorInfo.IME_ACTION_NEXT);
+        addFieldToCard(section3, layerField, true);
+
+        addDividerToCard(section3, context);
         rsaField = buildField(context, "RSA Public Key (PEM)", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_LONG_MESSAGE, EditorInfo.IME_ACTION_DONE);
         rsaField.setMinLines(3);
         rsaField.setGravity(Gravity.TOP);
@@ -215,6 +220,9 @@ public class AddServerFragment extends BaseFragment {
             }
             if (editingServer.apiHash != null && !editingServer.apiHash.isEmpty()) {
                 apiHashField.setText(editingServer.apiHash);
+            }
+            if (editingServer.protoLayer > 0) {
+                layerField.setText(String.valueOf(editingServer.protoLayer));
             }
             rsaField.setText(editingServer.rsaPublicKey);
             mainDcField.setText(String.valueOf(editingServer.mainDcId > 0
@@ -434,6 +442,22 @@ public class AddServerFragment extends BaseFragment {
             return;
         }
 
+        // Layer override is independent of the credentials pair: empty keeps
+        // the app's own layer, which is what most servers expect.
+        String layerText = layerField.getText().toString().trim();
+        int protoLayer = 0;
+        if (!layerText.isEmpty()) {
+            try {
+                protoLayer = Integer.parseInt(layerText);
+            } catch (NumberFormatException e) {
+                protoLayer = 0;
+            }
+            if (protoLayer < 1 || protoLayer > 232) {
+                showFieldError(layerField, "Enter the layer this server expects (1-232), or leave empty");
+                return;
+            }
+        }
+
         // Reuse editingServer as the object we mutate even when it's just a
         // link-prefilled, id-less server -- addCustomServer() below mints the
         // id itself. Only an actual existing (has-id) server goes through
@@ -457,6 +481,7 @@ public class AddServerFragment extends BaseFragment {
         server.description = descField.getText().toString().trim();
         server.apiId      = apiId;
         server.apiHash    = apiHash;
+        server.protoLayer = protoLayer;
         server.rsaPublicKey = rsaField.getText().toString().trim();
         server.multiDc     = multiDcEnabled;
         server.mainDcId    = mainDc;

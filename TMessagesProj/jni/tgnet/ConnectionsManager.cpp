@@ -1238,6 +1238,23 @@ TLObject *ConnectionsManager::TLdeserialize(TLObject *request, uint32_t bytes, N
     return object;
 }
 
+// Layers self-hosted servers have shipped, newest first. Used to step the
+// invokeWithLayer layer down when a server rejects it (INPUT_REQUEST_INVALID /
+// CONNECTION_LAYER_INVALID); 65 is the floor the app's scheme can still speak.
+static int32_t nextProtoLayerFallback(int32_t layer) {
+    static const int32_t ladder[] = {
+        230, 228, 225, 220, 214, 210, 200, 196, 190, 180,
+        170, 160, 151, 145, 140, 130, 122, 110, 100, 90,
+        80, 75, 70, 66, 65
+    };
+    for (int32_t rung : ladder) {
+        if (rung < layer) {
+            return rung;
+        }
+    }
+    return layer;
+}
+
 void ConnectionsManager::processServerResponse(TLObject *message, int64_t messageId, int32_t messageSeqNo, int64_t messageSalt, Connection *connection, int64_t innerMsgId, int64_t containerMessageId) {
     const std::type_info &typeInfo = typeid(*message);
 
@@ -1499,6 +1516,33 @@ void ConnectionsManager::processServerResponse(TLObject *message, int64_t messag
                             request->startTimeMillis = 0;
                             if (delegate != nullptr) {
                                 delegate->onCaptchaCheck(instanceNum, request->requestToken, action, key_id);
+                            }
+                        } else if (
+                            error->error_code == 400 &&
+                            (error->error_message == "INPUT_REQUEST_INVALID" || error->error_message == "CONNECTION_LAYER_INVALID") &&
+                            request->hasInitFlag() &&
+                            serverOptionsLocked
+                        ) {
+                            // A self-hosted server (serverOptionsLocked) rejecting the whole
+                            // invokeWithLayer/initConnection envelope is how it signals an
+                            // unsupported TL layer; official Telegram accepts every layer and
+                            // means a genuinely bad request instead, so leave it alone. Step
+                            // the layer down and resend; at the floor the error is delivered
+                            // like any other.
+                            int32_t nextLayer = nextProtoLayerFallback(currentLayer);
+                            if (nextLayer != currentLayer) {
+                                if (LOGS_ENABLED) DEBUG_D("server rejected layer %d (%s), retrying at layer %d", currentLayer, error->error_message.c_str(), nextLayer);
+                                currentLayer = nextLayer;
+                                for (auto &entry : datacenters) {
+                                    entry.second->lastInitVersion = 0;
+                                    entry.second->lastInitMediaVersion = 0;
+                                }
+                                request->isInitRequest = false;
+                                request->isInitMediaRequest = false;
+                                discardResponse = true;
+                                request->startTime = 0;
+                                request->startTimeMillis = 0;
+                                request->minStartTime = (int32_t) (getCurrentTimeMonotonicMillis() / 1000 + 1);
                             }
                         } else {
                             bool failServerErrors = (request->requestFlags & RequestFlagFailOnServerErrors) == 0 || processEvenFailed;
@@ -2009,6 +2053,21 @@ void ConnectionsManager::setApiId(int32_t apiId) {
         // Force the next request on every DC to be wrapped in a fresh
         // initConnection carrying the new api_id. Auth keys and sessions are
         // untouched -- only the wrapper (resent per version anyway) changes.
+        for (auto &entry : datacenters) {
+            entry.second->lastInitVersion = 0;
+            entry.second->lastInitMediaVersion = 0;
+        }
+    });
+}
+
+void ConnectionsManager::setProtoLayer(int32_t layer) {
+    scheduleTask([&, layer] {
+        if (layer <= 0 || currentLayer == layer) {
+            return;
+        }
+        currentLayer = layer;
+        // Same re-init as setApiId: the layer lives inside the invokeWithLayer
+        // wrapper, so every DC must re-wrap at the new layer.
         for (auto &entry : datacenters) {
             entry.second->lastInitVersion = 0;
             entry.second->lastInitMediaVersion = 0;

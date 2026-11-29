@@ -91,6 +91,15 @@ They are a pair on purpose: a half-filled one is rejected on save, because an
 and passkey login for every account on that server — and editing it on a live
 server updates the running connection immediately, no restart needed.
 
+### 🧮 Per-server MTProto layer
+
+Some servers only admit specific TL layers (a self-hosted backend might accept
+225–230 while this app speaks 232) and reject every login until the layer
+matches. Fill **Advanced → MTProto layer** to pin the layer for that server, or
+leave it empty to use the app's own. If a server rejects the layer anyway, the
+client steps down through older layers automatically and remembers nothing
+across restarts — the field is the way to make it stick.
+
 > Only `host:port` is ever taken from a link or typed in. The identity a server
 > claims is fetched from that address directly, so nobody can hand you a link
 > that misrepresents whose server you're about to trust.

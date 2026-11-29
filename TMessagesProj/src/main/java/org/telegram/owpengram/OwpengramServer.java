@@ -14,6 +14,9 @@ public class OwpengramServer {
     // the public OwpenGram server want.
     public int apiId;
     public String apiHash = "";
+    // TL layer this server admits. 0 means "use the app's own layer" --
+    // self-hosted servers often only accept older layers (e.g. 225-230).
+    public int protoLayer;
     public String rsaPublicKey = "";
     public long rsaKeyFingerprint = 0;
     public String logoPath = "";
@@ -36,6 +39,7 @@ public class OwpengramServer {
         if (description != null && !description.isEmpty()) obj.put("description", description);
         if (apiId > 0) obj.put("apiId", apiId);
         if (apiHash != null && !apiHash.isEmpty()) obj.put("apiHash", apiHash);
+        if (protoLayer > 0) obj.put("protoLayer", protoLayer);
         if (rsaPublicKey != null && !rsaPublicKey.isEmpty()) obj.put("rsaPublicKey", rsaPublicKey);
         if (logoPath != null && !logoPath.isEmpty()) obj.put("logoPath", logoPath);
         if (multiDc) obj.put("multiDc", true);
@@ -52,6 +56,7 @@ public class OwpengramServer {
         s.description = obj.optString("description", "");
         s.apiId = obj.optInt("apiId", 0);
         s.apiHash = obj.optString("apiHash", "");
+        s.protoLayer = obj.optInt("protoLayer", 0);
         s.rsaPublicKey = obj.optString("rsaPublicKey", "");
         s.logoPath = obj.optString("logoPath", "");
         s.isOfficial = false;

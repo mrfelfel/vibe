@@ -65,6 +65,7 @@ public:
     // then reconnects. Runs on the network thread.
     void applyServerConfig(std::string host, uint32_t port, bool isTelegram, uint32_t mainDcId, std::string pemKey, uint64_t fingerprint, bool resetKeys);
     void setApiId(int32_t apiId);
+    void setProtoLayer(int32_t layer);
     void setDelegate(ConnectiosManagerDelegate *connectiosManagerDelegate);
     ConnectionState getConnectionState();
     void setUserId(int64_t userId);
