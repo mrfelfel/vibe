@@ -1306,7 +1306,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             progress.end();
         }
         final OwpengramServer server = OwpengramServers.getServerForAccount(owpengramAccount);
-        final String name = (server != null && server.name != null) ? server.name : "OwpenGram";
+        final String name = (server != null && server.name != null) ? server.name : "Vibe";
         final Intent reintent = new Intent(intent);
         reintent.putExtra("currentAccount", owpengramAccount);
         try {
