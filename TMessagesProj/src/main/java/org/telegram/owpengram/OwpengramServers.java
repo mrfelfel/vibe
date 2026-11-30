@@ -42,6 +42,16 @@ public class OwpengramServers {
     public static final String ID_JETRA = "jetra";
     public static final String ID_VIBE  = "vibe";
 
+    // Ids carried by builds before the built-in servers were replaced. An
+    // account saved on one of these still has it in KEY_ACCOUNT_SERVER, so
+    // both are still resolvable through getServerById() -- but neither is
+    // listed in the picker any more. Remapping a legacy account to a current
+    // server would silently move it to a different network (a Telegram
+    // account onto web.vibegram.chat), so the old definition is kept instead
+    // and the account keeps connecting exactly where it always did.
+    private static final String ID_LEGACY_OWPENGRAM = "owpengram";
+    private static final String ID_LEGACY_TELEGRAM  = "telegram";
+
     /** Public repository of the OwpenGram server, opened from the settings entry. */
     public static final String SERVER_REPO_URL = "https://github.com/owpengram/owpengram-server";
 
@@ -174,6 +184,45 @@ public class OwpengramServers {
         if (id == null) return null;
         for (OwpengramServer s : listServers()) {
             if (id.equals(s.id)) return s;
+        }
+        return legacyServer(id);
+    }
+
+    /**
+     * Definitions of the built-in servers this app shipped before Jetra and
+     * Vibe replaced them, kept for accounts still bound to those ids. Not
+     * returned by listServers(), so they never appear in the picker.
+     */
+    private static OwpengramServer legacyServer(String id) {
+        if (ID_LEGACY_TELEGRAM.equals(id)) {
+            OwpengramServer s = new OwpengramServer();
+            s.id                 = ID_LEGACY_TELEGRAM;
+            s.name               = "Telegram";
+            s.description        = "Official Telegram cloud. Sign in with your Telegram account.";
+            s.host               = "149.154.167.51";
+            s.port               = 443;
+            s.isOfficial         = true;
+            s.isTelegram         = true;
+            s.multiDc            = true;
+            s.mainDcId           = 2;
+            s.rsaPublicKey       = TELEGRAM_RSA_KEY;
+            s.rsaKeyFingerprint  = TELEGRAM_RSA_FINGERPRINT;
+            return s;
+        }
+        if (ID_LEGACY_OWPENGRAM.equals(id)) {
+            OwpengramServer s = new OwpengramServer();
+            s.id                 = ID_LEGACY_OWPENGRAM;
+            s.name               = "OwpenGram";
+            s.description        = "This is a test OwpenGram server.";
+            s.host               = "152.89.254.50";
+            s.port               = 2398;
+            s.isOfficial         = true;
+            s.isTelegram         = false;
+            s.multiDc            = false;
+            s.mainDcId           = 1;
+            s.rsaPublicKey       = OWPENGRAM_RSA_KEY;
+            s.rsaKeyFingerprint  = OWPENGRAM_RSA_FINGERPRINT;
+            return s;
         }
         return null;
     }
